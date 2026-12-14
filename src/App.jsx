@@ -1,34 +1,75 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import './App.css'
+import { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import db from "./db";
+import ContactDetails from "./ContactDetails";
+import AddContact from "./AddContact";
+import EditContact from "./EditContact";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+function Contacts() {
+  const [contacts, setContacts] = useState([]);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    async function loadContacts() {
+      const q = query(collection(db, "contacts"), orderBy("lastName"));
+      const snapshot = await getDocs(q);
+
+      const list = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+      setContacts(list);
+    }
+
+    loadContacts();
+  }, []);
+
+  const filteredContacts = contacts.filter((contact) =>
+    (contact.firstName + " " + contact.lastName)
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
   return (
-    <div className="App">
-      <div>
-        <a href="https://vitejs.dev" target="_blank">
-          <img src="/vite.svg" className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://reactjs.org" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
+    <div>
+      <h1>My Contact Book</h1>
+
+      <Link to="/add">+ New Contact</Link>
+
+      <p>
+        <input
+          type="text"
+          placeholder="Search contacts..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </p>
+
+      {filteredContacts.map((contact) => (
+        <p key={contact.id}>
+          <Link to={"/contacts/" + contact.id}>
+            {contact.firstName} {contact.lastName}
+          </Link>
+        </p>
+      ))}
     </div>
-  )
+  );
 }
 
-export default App
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Contacts />} />
+        <Route path="/contacts/:id" element={<ContactDetails />} />
+        <Route path="/add" element={<AddContact />} />
+        <Route path="/edit/:id" element={<EditContact />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
